@@ -78,4 +78,110 @@ class Villa extends BaseController
 
         return $this->respond(['status' => 'sukses', 'data' => $villa]);
     }
+
+        // Validasi input villa. ASUMSI: rating dan jumlah_ulasan diurus trigger, bukan input
+    private function validasi(array $d): ?array
+    {
+        $v = service('validation');
+        $v->setRules([
+            'nama_villa'    => 'required|max_length[200]',
+            'tipe_properti' => 'required|in_list[Villa,Resort Villa]',
+            'id_lokasi'     => 'required|is_natural_no_zero',
+            'bintang'       => 'required|integer|greater_than_equal_to[3]|less_than_equal_to[5]',
+            'harga_mulai'   => 'required|numeric|greater_than[0]',
+        ]);
+        return $v->run($d) ? null : $v->getErrors();
+    }
+
+    // Simpan daftar fasilitas villa (hapus lama, isi baru)
+    private function simpanFasilitas($db, int $idVilla, array $ids): void
+    {
+        $db->query('DELETE FROM villa_fasilitas WHERE id_villa = ?', [$idVilla]);
+        foreach (array_unique($ids) as $f) {
+            $db->query('INSERT INTO villa_fasilitas (id_villa, id_fasilitas) VALUES (?, ?)', [$idVilla, (int) $f]);
+        }
+    }
+
+    // POST /api/villa
+    public function create()
+    {
+        $d = $this->request->getJSON(true) ?? [];
+        if ($err = $this->validasi($d)) return $this->failValidationErrors($err);
+
+        $db = db_connect();
+        if (!$db->table('lokasi')->where('id_lokasi', (int) $d['id_lokasi'])->countAllResults()) {
+            return $this->failValidationErrors(['id_lokasi' => 'Lokasi tidak ditemukan.']);
+        }
+
+        $db->transBegin();
+        try {
+            $row = $db->query(
+                'INSERT INTO villa (nama_villa, tipe_properti, id_lokasi, bintang, harga_mulai)
+                 VALUES (?, ?, ?, ?, ?) RETURNING id_villa',
+                [$d['nama_villa'], $d['tipe_properti'], (int) $d['id_lokasi'], (int) $d['bintang'], $d['harga_mulai']]
+            )->getRowArray();
+
+            if (!empty($d['fasilitas']) && is_array($d['fasilitas'])) {
+                $this->simpanFasilitas($db, (int) $row['id_villa'], $d['fasilitas']);
+            }
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->failServerError('Gagal menyimpan villa: ' . $e->getMessage());
+        }
+
+        return $this->respondCreated(['status' => 'sukses', 'id_villa' => (int) $row['id_villa']]);
+    }
+
+    // PUT /api/villa/{id}
+    public function update($id = null)
+    {
+        $db = db_connect();
+        if (!$db->table('villa')->where('id_villa', (int) $id)->countAllResults()) {
+            return $this->failNotFound("Villa dengan id {$id} tidak ditemukan.");
+        }
+
+        $d = $this->request->getJSON(true) ?? [];
+        if ($err = $this->validasi($d)) return $this->failValidationErrors($err);
+
+        $db->transBegin();
+        try {
+            $db->query(
+                'UPDATE villa SET nama_villa = ?, tipe_properti = ?, id_lokasi = ?, bintang = ?, harga_mulai = ?
+                 WHERE id_villa = ?',
+                [$d['nama_villa'], $d['tipe_properti'], (int) $d['id_lokasi'], (int) $d['bintang'], $d['harga_mulai'], (int) $id]
+            );
+            if (isset($d['fasilitas']) && is_array($d['fasilitas'])) {
+                $this->simpanFasilitas($db, (int) $id, $d['fasilitas']);
+            }
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->failServerError('Gagal mengubah villa: ' . $e->getMessage());
+        }
+
+        return $this->respond(['status' => 'sukses', 'pesan' => 'Villa diperbarui.']);
+    }
+
+    // DELETE /api/villa/{id}
+    public function delete($id = null)
+    {
+        $db = db_connect();
+        if (!$db->table('villa')->where('id_villa', (int) $id)->countAllResults()) {
+            return $this->failNotFound("Villa dengan id {$id} tidak ditemukan.");
+        }
+
+        $db->transBegin();
+        try {
+            $db->query('DELETE FROM villa_fasilitas WHERE id_villa = ?', [(int) $id]);
+            $db->query('DELETE FROM villa WHERE id_villa = ?', [(int) $id]);
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            // Paling sering: villa masih dipakai reservasi/ulasan (foreign key)
+            return $this->failResourceExists('Villa tidak bisa dihapus karena masih dipakai data reservasi atau ulasan.');
+        }
+
+        return $this->respondDeleted(['status' => 'sukses', 'pesan' => 'Villa dihapus.']);
+    }
 }
