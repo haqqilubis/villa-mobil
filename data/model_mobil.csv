@@ -1,0 +1,21 @@
+id_model,id_merek,nama_model,kategori,kapasitas_penumpang,transmisi,tarif_per_hari
+1,1,Onix LT 1.0 Flex,Hatchback,5,Manual,350000
+2,1,S10 Cabine Simples,Pickup,2,Manual,600000
+3,2,Argo Drive 1.0,Hatchback,5,Manual,350000
+4,2,Mobi Like 1.0 Flex,Hatchback,4,Manual,350000
+5,2,Nova Strada Endurance CS 1.4,Pickup,2,Manual,600000
+6,3,Ka SE 1.0 Flex,Hatchback,5,Manual,350000
+7,4,Civic LX 2.0 Flex,Sedan,5,Otomatis,450000
+8,5,HB20 1.6 Comfort,Hatchback,5,Manual,350000
+9,6,Renegade Sport 1.8 Flex,SUV,5,Otomatis,650000
+10,7,L200 Triton GL 2.4 Diesel 4x4,Pickup,5,Manual,600000
+11,8,Versa SV 1.6 Flex,Sedan,5,Otomatis,450000
+12,9,Duster Oroch Express 1.6,Pickup,5,Manual,600000
+13,9,Sandero Authentique 1.0 Flex,Hatchback,5,Manual,350000
+14,10,Corolla XEi 2.0 Flex,Sedan,5,Otomatis,450000
+15,10,Hilux CD 4x4 Standard,Pickup,5,Manual,600000
+16,10,Hilux CS 4x4,Pickup,2,Manual,600000
+17,10,Hilux CS Diesel 4x4,Pickup,2,Manual,600000
+18,11,Gol Trend 1.6 Flex 4P,Hatchback,5,Manual,350000
+19,11,Polo 1.0 MPI,Hatchback,5,Manual,350000
+20,11,Saveiro CS RB MPI,Pickup,2,Manual,600000
