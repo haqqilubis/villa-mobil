@@ -19,7 +19,7 @@
 --
 -- PERINGATAN: script ini mengosongkan tabel villa, fasilitas, lokasi (dan tabel
 -- yang bergantung padanya, mis. reservasi_villa) sebelum impor. Jika dijalankan
--- ulang, jalankan juga 03_data_dummy.sql sesudahnya.
+-- ulang, jalankan juga 04_data_dummy.sql sesudahnya.
 -- =====================================================================
 
 \set ON_ERROR_STOP on
